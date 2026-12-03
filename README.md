@@ -1,102 +1,104 @@
-# BukuKu — Aplikasi Pengelola Buku Bacaan
+# BukuKu — REST API & Remote Data Integration (Pertemuan 8)
 
 | Atribut | Keterangan |
 | :--- | :--- |
 | **Nama** | Auliya Nissa Amanda Putri |
 | **NIM** | 0102524009 |
-| **Kelompok Topik** | Topik A — Buku Bacaan |
+| **Digit Terakhir NIM** | **9** |
+| **Tema Assignment** | **Kombinasi Dua Resource yang Berelasi** (`User Directory` & `User Posts` / `Karya`) |
+| **Sumber Data Remote** | [JSONPlaceholder REST API](https://jsonplaceholder.typicode.com/) |
 
 ---
 
-## 📱 Deskripsi Aplikasi
-**BukuKu** adalah aplikasi Android berbasis **Jetpack Compose** dan **Material 3** yang dirancang untuk membantu pengguna mengelola daftar buku bacaan pribadi. Aplikasi ini memungkinkan pengguna untuk mencatat judul buku, penulis, kategori, serta memantau status bacaan (*sudah dibaca* atau *belum dibaca*).
+## 📱 Deskripsi Aplikasi & Arsitektur Remote Data
+**BukuKu** adalah aplikasi Android berbasis **Jetpack Compose** dan **Material 3** yang di-refactor pada Pertemuan 8 untuk mengambil dan menampilkan data dari **REST API** (JSONPlaceholder) menggunakan arsitektur **Data Layer** yang bersih (Clean Architecture / Single Source of Truth).
 
-Selain itu, aplikasi ini dilengkapi dengan pengaturan **Mode Tampilan Ringkas** (`ON`/`OFF`) yang disimpan secara persisten menggunakan *Preferences DataStore*, serta penyimpanan data buku lokal menggunakan **Room Database**. Aplikasi ini berjalan secara lokal tanpa menggunakan Firebase maupun REST API eksternal.
+Pada assignment ini (Digit Terakhir NIM = **9**), aplikasi mengimplementasikan **kombinasi dua resource yang berelasi**:
+1. **Resource 1 — User Directory (Penulis)**: Mengambil 10 data pengguna dari `https://jsonplaceholder.typicode.com/users`.
+2. **Resource 2 — Posts / Karya Berelasi**: Mengambil seluruh postingan/karya yang ditulis oleh user terpilih berdasarkan `userId` dari `https://jsonplaceholder.typicode.com/posts?userId={id}`.
 
----
-
-## ✨ Daftar Fitur Utama
-1. **Daftar Buku (Home Screen)**:
-   - Menampilkan seluruh daftar buku menggunakan `LazyColumn`.
-   - Menampilkan informasi judul, penulis, kategori, dan indikator status bacaan.
-   - Tombol cepat (checkbox / chip/tombol status) untuk mengubah status baca langsung dari daftar.
-   - Pesan informatif (*Empty State*) ketika belum ada buku yang tersimpan.
-2. **Toggle Mode Tampilan Ringkas**:
-   - Mengubah kepadatan dan detail item pada daftar buku (Mode Normal vs Mode Ringkas).
-   - Preferensi disimpan secara persisten menggunakan *Preferences DataStore*.
-3. **Detail Buku**:
-   - Menampilkan informasi lengkap buku yang dipilih.
-   - Menyediakan tombol untuk mengubah status baca, tombol edit, dan tombol hapus.
-4. **Form Tambah & Ubah Buku**:
-   - Form input untuk judul, penulis, dan kategori.
-   - **Validasi Input**: Judul buku divalidasi agar tidak boleh kosong atau hanya berisi spasi, dengan pesan error yang jelas.
-5. **Navigasi Mulus (Navigation Compose)**:
-   - Perpindahan antar tiga layar utama (**Daftar Buku**, **Detail Buku**, dan **Form Tambah/Ubah**) berjalan lancar dengan sistem *Back Stack* yang aman tanpa *crash*.
+Aplikasi menangani kondisi **Loading**, **Success**, **Empty**, **Error**, dan **Retry** secara reaktif dan aman tanpa mengalami *crash* saat terjadi kegagalan jaringan atau endpoint salah.
 
 ---
 
-## 🛠️ Perangkat & Libraries yang Digunakan
-- **Bahasa**: Kotlin
-- **UI Toolkit**: Jetpack Compose (Material 3)
-- **Navigasi**: Navigation Compose (`androidx.navigation:navigation-compose`)
-- **Database Lokal**: Room Database (`androidx.room`) dengan KSP (*Kotlin Symbol Processing*)
-- **Penyimpanan Lokal (Key-Value)**: Preferences DataStore (`androidx.datastore:datastore-preferences`)
-- **Lifecycle & State**: ViewModel, `StateFlow`, dan `collectAsState()`
-- **Penyimpanan Eksternal / Backend**: Tidak menggunakan Firebase maupun REST API
+## 🛠️ REST API Endpoints yang Digunakan
+| Endpoint | Method | Deskripsi |
+| :--- | :--- | :--- |
+| `/users` | `GET` | Mengambil daftar 10 user/penulis remote. |
+| `/posts?userId={id}` | `GET` | Mengambil daftar karya/artikel yang berelasi dengan `userId`. |
+| `/users_invalid_endpoint_testing` | `GET` | Endpoint khusus untuk simulasi pengujian kegagalan HTTP 404. |
+
+---
+
+## ✨ Fitur & Spesifikasi Wajib
+1. **Retrofit & DTO Mapping**:
+   - `UserDto.kt`, `AddressDto.kt`, `CompanyDto.kt`, dan `PostDto.kt` menggunakan `@SerializedName` Gson parsing.
+   - Client OkHttp dilengkapi dengan `HttpLoggingInterceptor` serta *timeout* 15 detik.
+2. **Arsitektur Data Layer & Repository**:
+   - Komunikasi jaringan diisolasi di lapisan data (`ApiService` -> `BukuRepository`).
+   - Composable dan ViewModel tidak memanggil API Retrofit secara langsung.
+3. **Manajemen UI State (ViewModel & StateFlow)**:
+   - ViewModel mengekspos `StateFlow<BukuUiState>` yang mengelola state `RemoteUiState` (`Loading`, `Success`, `Empty`, `Error`).
+4. **Layar Utama (Daftar User / Penulis Remote)**:
+   - Menampilkan minimal 10 item user menggunakan `LazyColumn`.
+   - Dilengkapi *TopAppBar* dengan toggle **Mode Ringkas** dan toggle **Endpoint Salah** untuk pengujian error.
+5. **Layar Detail (User Profile & Related Posts)**:
+   - Menampilkan profil lengkap user (Nama, Username, Email, Telepon, Perusahaan, Alamat).
+   - Menampilkan daftar karya/artikel yang berelasi yang dimuat secara asinkron.
+6. **Error Handling & Retry**:
+   - Penanganan error untuk skenario offline (koneksi terputus) dan HTTP 404 (endpoint salah).
+   - Menyediakan tombol **Coba Lagi (Retry)** pada layar utama maupun layar detail.
+7. **Ketahanan Sistem (No Crash)**:
+   - Menggunakan `runCatching` di Repository sehingga aplikasi tidak crash pada situasi error apapun.
+
+---
+
+## 📁 Struktur Package Project
+```text
+com.example.bukuku/
+├── data/
+│   ├── local/                    # Room Database (BukuEntity, BukuDao, BukuDatabase)
+│   ├── preferences/              # Preferences DataStore (PreferencesManager)
+│   ├── remote/                   # Retrofit REST API Integration
+│   │   ├── dto/                  # Data Transfer Objects (UserDto, PostDto)
+│   │   ├── ApiService.kt         # Retrofit Interface
+│   │   └── RetrofitInstance.kt   # Singleton Retrofit & OkHttp Client
+│   └── repository/
+│       └── BukuRepository.kt     # Single Source of Truth Repository
+├── ui/
+│   ├── navigation/
+│   │   └── Screen.kt             # Navigation Routes
+│   ├── screens/
+│   │   ├── DaftarBukuScreen.kt   # Remote User Directory List Screen (Loading, Error, Success, Retry)
+│   │   ├── DetailBukuScreen.kt   # Detail User Profile & Related Posts Screen
+│   │   └── FormBukuScreen.kt     # Form Screen (Local compatibility)
+│   ├── BukuUiState.kt            # RemoteUiState & BukuUiState definitions
+│   └── BukuViewModel.kt          # ViewModel managing StateFlows & Network events
+└── MainActivity.kt               # Entry point & NavHost Navigation
+```
+
+---
+
+## 🧪 Bukti Pengujian Skenario Kegagalan (Testing Guide)
+
+| Skenario Pengujian | Langkah Pengujian | Hasil / Respon Aplikasi |
+| :--- | :--- | :--- |
+| **1. Normal** | Buka aplikasi dengan koneksi internet aktif. | Data remote 10 item user berhasil dimuat dan ditampilkan pada `LazyColumn`. Klik user untuk melihat artikel berelasi. |
+| **2. Offline (Tanpa Internet)** | Matikan WiFi / Mobile Data atau aktifkan Airplane Mode pada emulator, lalu tekan tombol **Retry / Coba Lagi**. | Aplikasi menampilkan **Error State**: *"🌐 Koneksi internet terputus (Offline)..."* dan tombol **Retry** tanpa mengalami crash. |
+| **3. Endpoint Salah** | Aktifkan switch **Endpoint Salah** di TopAppBar. | Aplikasi memanggil endpoint invalid `users_invalid_endpoint_testing` dan menampilkan **Error State**: *"⚠️ Gagal memuat data dari server (HTTP Error 404)..."* tanpa crash. |
+| **4. Retry** | Nyalakan kembali internet atau matikan switch Endpoint Salah, lalu tekan **Coba Lagi (Retry)**. | Tombol Retry memuat ulang data dari server dan data 10 user remote berhasil ditampilkan kembali (*Success State*). |
 
 ---
 
 ## 🚀 Cara Menjalankan Aplikasi
-1. Clone atau buka proyek **BukuKu** di **Android Studio**.
-2. Pastikan perangkat fisik (Android Phone dengan *USB Debugging* aktif) atau emulator Android siap digunakan.
-3. Lakukan **Gradle Sync** apabila diperlukan.
-4. Klik tombol **Run (`app`)** ▶️ di Android Studio untuk melakukan *build* dan menjalankan aplikasi ke perangkat.
-
----
-
-## 🎥 Tautan Video Demo
-- **Link Video Presentasi & Demo**: [Tonton Video Presentasi BukuKu di Google Drive / YouTube](GANTI_DENGAN_LINK_VIDEO_KAMU)
-
----
-
-## 🖼️ Tangkapan Layar (Screenshots)
-
-### 1. Layar Daftar Buku (Minimal 5 Data Buku)
-![Layar Daftar Buku](screenshots/daftar_buku.png)
-
-### 2. Form Tambah / Ubah Buku & Validasi Input
-![Form Tambah / Ubah Buku](screenshots/form_buku.png)
-
-### 3. Mode Tampilan Ringkas & Bukti Persistence
-![Mode Tampilan Ringkas dan Persistence](screenshots/mode_ringkas_persistence.png)
-
-*(Catatan: Sesuaikan nama file gambar di folder `screenshots/` dengan file tangkapan layar yang kamu simpan di repositori.)*
+1. Buka proyek **BukuKu** di **Android Studio**.
+2. Pastikan perangkat Android (Fisik / Emulator) terhubung ke internet.
+3. Jalankan **Gradle Sync** jika diperlukan.
+4. Klik **Run (`app`)** ▶️ untuk menjalankan aplikasi.
 
 ---
 
 ## 🤖 Deklarasi Penggunaan AI
-- **Alat AI yang Digunakan**: Gemini / asisten AI.
-- **Tujuan Penggunaan**: Membantu menyusun struktur dokumentasi, merapikan penjelasan alur arsitektur/kode.
-- **Verifikasi Mandiri**: Seluruh kode, konfigurasi Room & DataStore, pengujian alur di perangkat, serta penyusunan video presentasi diperiksa, disesuaikan, dan diverifikasi sendiri oleh penyusun.
-
----
-
-## 🎙️ Ringkasan Penjelasan Teknis per Komponen (Persiapan Video & Verifikasi Dosen)
-
-### 1. Lapisan Data — Room Database & DataStore
-- **`BukuEntity.kt`**: Mendefinisikan model tabel SQLite menggunakan `@Entity` dengan field utama seperti `id`, `judul`, `penulis`, `kategori`, dan `sudahDibaca`.
-- **`BukuDao.kt`**: Menyediakan operasi database lokal (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) dengan `Flow` agar perubahan data terpantau secara reaktif.
-- **`BukuDatabase.kt`**: Kelas turunan `RoomDatabase` yang diinisialisasi menggunakan pola *Singleton*.
-- **`PreferencesManager.kt`**: Mengelola *Preferences DataStore* untuk menyimpan preferensi boolean **Mode Tampilan Ringkas** secara persisten.
-- **`BukuRepository.kt`**: Menjembatani `ViewModel` dengan Room DAO dan *Preferences DataStore* sebagai sumber data terpusat.
-
-### 2. Lapisan State & ViewModel
-- **`BukuUiState.kt` / `BukuUiEvent.kt`**: Merepresentasikan state tampilan (daftar buku, mode ringkas, input form, pesan error validasi) dan event aksi pengguna.
-- **`BukuViewModel.kt`**: Mengelola aliran data berbasis `StateFlow`, validasi input judul kosong/spasi, serta pemrosesan aksi tambah, ubah, hapus, status bacaan, dan mode tampilan ringkas.
-
-### 3. Lapisan Antarmuka (Jetpack Compose & Navigation)
-- **`Screen.kt` / Navigasi Compose**: Mendefinisikan rute navigasi antar layar daftar, detail, dan form tambah/ubah.
-- **`DaftarBukuScreen.kt`**: Menampilkan *TopAppBar*, toggle **Mode Tampilan Ringkas**, `LazyColumn` daftar buku, aksi ubah status bacaan, dan *Empty State* saat data kosong.
-- **`DetailBukuScreen.kt`**: Menampilkan detail buku beserta aksi ubah status bacaan, edit, dan hapus.
-- **`FormBukuScreen.kt`**: Form input judul, penulis, dan kategori lengkap dengan validasi judul kosong dan tombol simpan.
-- **`MainActivity.kt`**: Menginisialisasi komponen aplikasi dan `NavHost` untuk menghubungkan seluruh layar.
+- **Tool AI yang Digunakan**: Gemini / Assistant AI.
+- **Bagian yang Dibantu AI**: Membantu perancangan DTO Retrofit, penyusunan kelas `RemoteUiState`, serta pembuatan panduan pengujian dan dokumentasi `README.md`.
+- **Integritas & Verifikasi**: Seluruh kode Kotlin, DTO, Repository, ViewModel `StateFlow`, UI Jetpack Compose, serta skenario pengujian offline & endpoint error telah diperiksa, diuji, dan diverifikasi secara mandiri.
