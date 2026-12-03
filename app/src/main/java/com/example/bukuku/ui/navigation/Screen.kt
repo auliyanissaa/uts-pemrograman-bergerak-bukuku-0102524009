@@ -5,11 +5,11 @@ package com.example.bukuku.ui.navigation
  */
 sealed class Screen(val route: String) {
     object DaftarBuku : Screen("daftar_buku")
-    
-    object DetailBuku : Screen("detail_buku/{bukuId}") {
-        fun createRoute(bukuId: Long) = "detail_buku/$bukuId"
+
+    object DetailBuku : Screen("detail_buku/{userId}") {
+        fun createRoute(userId: Int) = "detail_buku/$userId"
     }
-    
+
     object FormBuku : Screen("form_buku?bukuId={bukuId}") {
         fun createRoute(bukuId: Long? = null): String {
             return if (bukuId != null && bukuId > 0) {

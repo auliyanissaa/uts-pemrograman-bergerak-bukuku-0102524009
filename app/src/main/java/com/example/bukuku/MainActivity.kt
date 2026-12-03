@@ -47,38 +47,32 @@ class MainActivity : ComponentActivity() {
                     startDestination = Screen.DaftarBuku.route,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    // 1. Layar Daftar Buku
+                    // 1. Layar Daftar User / Remote Data
                     composable(Screen.DaftarBuku.route) {
                         DaftarBukuScreen(
                             uiState = uiState,
                             onEvent = viewModel::onEvent,
-                            onNavigateToDetail = { bukuId ->
-                                navController.navigate(Screen.DetailBuku.createRoute(bukuId))
-                            },
-                            onNavigateToForm = { bukuId ->
-                                navController.navigate(Screen.FormBuku.createRoute(bukuId))
+                            onNavigateToDetail = { userId ->
+                                navController.navigate(Screen.DetailBuku.createRoute(userId))
                             }
                         )
                     }
 
-                    // 2. Layar Detail Buku
+                    // 2. Layar Detail User & Related Posts
                     composable(
                         route = Screen.DetailBuku.route,
-                        arguments = listOf(navArgument("bukuId") { type = NavType.LongType })
+                        arguments = listOf(navArgument("userId") { type = NavType.IntType })
                     ) { backStackEntry ->
-                        val bukuId = backStackEntry.arguments?.getLong("bukuId") ?: 0L
+                        val userId = backStackEntry.arguments?.getInt("userId") ?: 1
                         DetailBukuScreen(
-                            bukuId = bukuId,
+                            userId = userId,
                             uiState = uiState,
                             onEvent = viewModel::onEvent,
-                            onNavigateBack = { navController.popBackStack() },
-                            onNavigateToEdit = { id ->
-                                navController.navigate(Screen.FormBuku.createRoute(id))
-                            }
+                            onNavigateBack = { navController.popBackStack() }
                         )
                     }
 
-                    // 3. Layar Form Tambah / Ubah Buku
+                    // 3. Layar Form Tambah / Ubah Buku (Local compatibility)
                     composable(
                         route = Screen.FormBuku.route,
                         arguments = listOf(
